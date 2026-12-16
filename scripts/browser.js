@@ -19,6 +19,13 @@ function findExe() {
 }
 async function launch() {
   const executablePath = findExe();
-  return chromium.launch({ executablePath, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
+  const b = await chromium.launch({ executablePath, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
+  // 自動化檢查一律當作看過首局示範，不然示範彈窗會擋住後面的點擊
+  const seen = () => { try { if (!localStorage.getItem('house-stack:v1')) localStorage.setItem('house-stack:v1', '{"demoSeen":true}'); } catch (e) { /* ignore */ } };
+  for (const name of ['newContext', 'newPage']) {
+    const make = b[name].bind(b);
+    b[name] = async (...args) => { const target = await make(...args); await target.addInitScript(seen); return target; };
+  }
+  return b;
 }
 module.exports = { launch };
