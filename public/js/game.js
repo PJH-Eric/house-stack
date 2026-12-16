@@ -22,7 +22,7 @@ export function GameScreen(cfg) {
     diff: cfg.diff, mode: cfg.mode, players: [], myId: null, role: 'player', turnId: null, swing: null,
     deadline: 0, sec: 0, height: 1, peak: 1, turnNo: 0, over: false, winnerId: null, summit: false, canAct: false, paused: false,
     combo: 0, bestCombo: 0, stability: 1, unread: 0, spectators: 0, view: cfg.view || null, resultShown: false,
-    pending: null, newBest: false, isHost: false, maxLives: 1, turnStartPerf: 0, thinking: false,
+    pending: null, dropped: false, newBest: false, isHost: false, maxLives: 1, turnStartPerf: 0, thinking: false,
   };
   let g = null;
   let destroyed = false;
@@ -166,7 +166,7 @@ export function GameScreen(cfg) {
   function drop() {
     if (!S.canAct || board.busy || S.over) return;
     if (performance.now() - S.turnStartPerf < 380) return; // 吊車剛換手時避免誤觸
-    S.canAct = false; syncControls();
+    S.canAct = false; S.dropped = true; syncControls(); updateBanner();
     if (board.turn) board.turn.active = false;
     const move = { d: board.currentD(), dir: board.releaseDir };
     A.sfx.drop(); A.vibrate(14);
@@ -199,7 +199,13 @@ export function GameScreen(cfg) {
   }
   window.addEventListener('keydown', onKey);
 
-  function syncControls() { btnDrop.disabled = !(S.canAct && !board.busy); controls.classList.toggle('idle', btnDrop.disabled); }
+  function syncControls() {
+    btnDrop.disabled = !(S.canAct && !board.busy); controls.classList.toggle('idle', btnDrop.disabled);
+    // 按下後到下一層就緒前，按鈕本身就標出目前狀態（落下中／等待中），不用只靠變灰判斷
+    const lab = btnDrop.querySelector('.btn-label');
+    if (lab) lab.textContent = S.over || !btnDrop.disabled ? t('放下') : board.busy ? t('落下中…') : t('等待中…');
+    btnDrop.classList.toggle('is-busy', btnDrop.disabled && !S.over);
+  }
 
   /* ---------- 回合 / 結果處理 ---------- */
   function beginTurn(info) {
@@ -398,8 +404,8 @@ export function GameScreen(cfg) {
     let text, color = '#35507a';
     if (S.over) text = S.summit ? t('登頂！') : t('對局結束');
     else if (!S.turnId) text = t('準備開始…');
-    else if (S.mode === 'solo') text = S.canAct ? t('抓準時機，點一下放下！') : t('準備中…');
-    else if (S.canAct) { text = t('輪到你了！點一下放下'); color = colorOf(S.myId); }
+    else if (S.mode === 'solo') text = S.canAct ? (S.dropped ? t('輪到你了') : t('抓準時機，點一下放下！')) : board.busy ? t('樓層落下中…') : t('準備中…');
+    else if (S.canAct) { text = S.dropped ? t('輪到你了') : t('輪到你了！點一下放下'); color = colorOf(S.myId); }
     else { const p = playerOf(S.turnId); text = `${p ? p.name : ''}${p && p.kind === 'ai' ? t(' 瞄準中…') : t(' 正在操作吊車')}`; color = colorOf(S.turnId); }
     banner.textContent = text; banner.style.setProperty('--accent', color);
     if (S.over || !S.deadline || !S.sec || (playerOf(S.turnId) || {}).kind === 'ai') timerEl.textContent = ''; // 電腦的回合不倒數（它不受限時約束）
@@ -455,7 +461,6 @@ export function GameScreen(cfg) {
       menuBtn.title = online ? t('離開房間') : t('暫停選單');
       heightChip.setAttribute('aria-label', t('目前樓層'));
       heartsCol.setAttribute('aria-label', t('剩餘愛心'));
-      btnDrop.querySelector('.btn-label').textContent = t('放下');
       btnDrop.setAttribute('aria-label', t('放下'));
       btnDrop.querySelector('.keycap').textContent = t('空白');
       specBar.lastElementChild.textContent = t('觀戰中');

@@ -550,6 +550,8 @@ html[lang="en"] .logo-blk { width: auto; min-width: 40px; height: 46px; padding:
   .game .drop-btn .keycap { display: none; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
+  /* 風向與樓層同在左側：風向掛在左上按鈕下方，樓層／愛心在左下 */
+  .game .tb-right .wind-chip { position: absolute; left: calc(10px + var(--safe-l)); top: calc(10px + var(--safe-t) + 56px); }
   .game .topbar { padding-top: calc(10px + var(--safe-t)); padding-right: calc(130px + var(--safe-r)); }
   .has-latency .game .topbar { padding-right: calc(220px + var(--safe-r)); }
   .game .tb-right .stab.mini { width: 90px; }

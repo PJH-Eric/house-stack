@@ -135,6 +135,16 @@ function buildDetail(s, FHt, variant, accentIdx, base) {
 }
 const detailMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x18222c });
 
+/* 遠景大樓專用：降飽和、窗格對比調低，讓前景吊掛的樓層與頂緣更突出 */
+function glassTextureBg() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 160;
+  const x = c.getContext('2d'); x.fillStyle = '#e9eef4'; x.fillRect(0, 0, 128, 160);
+  for (let gy = 0; gy < 5; gy++) for (let gx = 0; gx < 4; gx++) {
+    const lit = (gx * 7 + gy * 3) % 5 === 0;
+    x.fillStyle = lit ? '#f1e8cf' : '#bccbdb'; x.fillRect(gx * 32 + 4, gy * 32 + 5, 24, 20);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+}
 function glassTexture() {
   const c = document.createElement('canvas'); c.width = 128; c.height = 160;
   const x = c.getContext('2d'); x.fillStyle = '#dfeeff'; x.fillRect(0, 0, 128, 160);
@@ -206,8 +216,8 @@ export class Board {
     const rng = R.mulberry32(20261025);
     const houseGeo = new THREE.BoxGeometry(1, 1, 1), roofGeo = new THREE.ConeGeometry(0.85, 0.7, 4);
     const city = new THREE.Group();
-    const glass = glassTexture();
-    const tints = [0xd6e8fa, 0xc4d8f4, 0xdcd3f7, 0xd2f0ea, 0xf8f2e4, 0xe3eaf8];
+    const glass = glassTextureBg();
+    const tints = [0xe2eaf3, 0xd8e1ee, 0xe4e0f0, 0xdceae6, 0xf1eee6, 0xe8edf4];
     const mats = tints.map((c) => new THREE.MeshLambertMaterial({ color: c, map: glass }));
     for (let i = 0; i < 70; i++) {
       const a = rng() * Math.PI * 2, r = 40 + rng() * 70;
@@ -362,7 +372,7 @@ export class Board {
     if (!dg) { dg = buildDetail(this.cfg.size, FH, variant, color % ACCENT.length, base); this._detailGeo.set(dk, dg); }
     const det = new THREE.Mesh(dg, detailMat); det.castShadow = true; det.receiveShadow = true; grp.add(det);
     // 奶油色頂板（沒有屋頂，樓層可以一直往上疊）
-    const cor = new THREE.Mesh(this._geoCache.cornice, this._cornMat || (this._cornMat = new THREE.MeshLambertMaterial({ color: 0xf6efd0 })));
+    const cor = new THREE.Mesh(this._geoCache.cornice, this._cornMat || (this._cornMat = new THREE.MeshLambertMaterial({ color: 0xfff8d8, emissive: 0x6b5a1c })));
     cor.position.y = FH * 0.5 - FH * 0.07; cor.castShadow = true; cor.receiveShadow = true; grp.add(cor);
     if (seat >= 0) { // 玩家色小色帶，多人時辨識誰放的
       const band = new THREE.Mesh(this._geoCache.band, (this._bandMats = this._bandMats || {})[seat] || (this._bandMats[seat] = new THREE.MeshLambertMaterial({ color: new THREE.Color(PLAYER_COLORS[seat % PLAYER_COLORS.length]) })));
