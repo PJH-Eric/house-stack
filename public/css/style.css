@@ -666,3 +666,8 @@ body .lc-root {
   .demo-floor { transform: translate(0, 62px); }
   .demo-frame { border-color: #2fa866; background: rgba(47,168,102,.25); }
 }
+
+/* 短橫屏（手機橫向）：大廳面板整塊讓出左下聊天氣泡的寬度，房號欄、快速加入與房間列表捲到哪裡都不會被氣泡蓋住 */
+@media (max-height: 500px) and (orientation: landscape) {
+  .lobby-page .page-scroll { margin-left: 60px; }
+}

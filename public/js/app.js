@@ -493,7 +493,7 @@ function lobby() {
     onlineCountBox,
     h('h3', { class: 'set-h' }, t('公開房間')), listBox,
   ];
-  const page = Page({ title: t('線上對戰'), back: { fn: () => { if (online) net.emitQuiet('lobby:unwatch'); go('home'); } }, children: body, narrow: true });
+  const page = Page({ title: t('線上對戰'), back: { fn: () => { if (online) net.emitQuiet('lobby:unwatch'); go('home'); } }, children: body, narrow: true, cls: 'lobby-page' });
   const q = page.querySelector('.autofocus'); if (q) q.dataset.autofocus = '1';
   return {
     el: page,
