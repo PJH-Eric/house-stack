@@ -52,12 +52,12 @@ window.addEventListener('popstate', () => {
 });
 
 /* ---------------- 共用：頁面外框 ---------------- */
-function Page({ title, back, children, narrow, cls }) {
+function Page({ title, back, children, narrow, cls, foot }) {
   const backBtn = back ? Btn({ ico: 'chevL', label: back.label || t('返回'), size: 'sm', onClick: back.fn }) : null;
   if (backBtn) backBtn.dataset.back = '1';
   const head = h('header', { class: 'page-head' }, backBtn || h('span'), h('h1', null, title), h('span', { class: 'page-head-gap' }));
   const sa = ScrollArea(h('div', { class: 'page-inner' + (narrow ? ' narrow' : '') }, children), { cls: 'page-scroll' });
-  return h('div', { class: 'page' + (cls ? ' ' + cls : '') }, head, sa);
+  return h('div', { class: 'page' + (cls ? ' ' + cls : '') }, head, sa, foot ? h('div', { class: 'page-dock' }, foot) : null);
 }
 function Field(label, control) { return h('div', { class: 'field' }, h('label', { class: 'field-label' }, label), control); }
 
@@ -115,17 +115,27 @@ refreshSetupLabels();
 onLangChange(refreshSetupLabels);
 
 const turnDesc = () => t('時間到會自動在吊車目前的位置放下，可能因此放偏。');
-const setupMem = { diff: 'normal', ais: ['normal'], shapes: 'off', turnLimit: R.DEFAULT_TURN_SEC };
+const setupMem = { diff: 'normal', ais: ['normal'], shapes: 'off', turnLimit: R.DEFAULT_TURN_SEC, adv: false };
+(function restoreSetup() { // 沿用玩家上次的開局選擇（欄位逐一驗證，壞資料就用預設）
+  const s = store.get().setup;
+  if (!s || typeof s !== 'object') return;
+  if (DIFF_KEYS.includes(s.diff)) setupMem.diff = s.diff;
+  if (['off', 'fixed', 'every'].includes(s.shapes)) setupMem.shapes = s.shapes;
+  if (R.TURN_LIMITS.includes(s.turnLimit)) setupMem.turnLimit = s.turnLimit;
+  if (Array.isArray(s.ais) && s.ais.length >= 1 && s.ais.length <= 3 && s.ais.every((v) => DIFF_KEYS.includes(v) && v !== 'mythic')) setupMem.ais = s.ais.slice();
+  setupMem.adv = !!s.adv;
+})();
+const saveSetup = () => store.set({ setup: { diff: setupMem.diff, ais: setupMem.ais.slice(), shapes: setupMem.shapes, turnLimit: setupMem.turnLimit, adv: setupMem.adv } });
 function setup({ mode }) {
   const solo = mode === 'solo';
   const nameTf = TextField({ value: ensureNick(), maxLength: 12, label: t('暱稱'), onInput: (v) => store.set({ nick: v.slice(0, 12) }) });
-  const dSel = Select({ label: t('難度'), value: setupMem.diff, options: DIFF_OPTS, onChange: (v) => { setupMem.diff = v; desc.textContent = DIFF_DESC[v]; refreshLives(); showRec(); } });
+  const dSel = Select({ label: t('難度'), value: setupMem.diff, options: DIFF_OPTS, onChange: (v) => { setupMem.diff = v; desc.textContent = DIFF_DESC[v]; refreshLives(); showRec(); saveSetup(); } });
   const desc = h('p', { class: 'field-desc' }, DIFF_DESC[setupMem.diff]);
   const livesHint = h('p', { class: 'field-desc' }); // 愛心數由難度自動決定，不開放設定
   const shDesc = h('p', { class: 'field-desc' }, SHAPE_DESC[setupMem.shapes]);
-  const shSel = Select({ label: t('樓層形狀'), value: setupMem.shapes, options: SHAPE_OPTS, onChange: (v) => { setupMem.shapes = v; shDesc.textContent = SHAPE_DESC[v]; showRec(); } });
+  const shSel = Select({ label: t('樓層形狀'), value: setupMem.shapes, options: SHAPE_OPTS, onChange: (v) => { setupMem.shapes = v; shDesc.textContent = SHAPE_DESC[v]; showRec(); saveSetup(); } });
   const tlDesc = h('p', { class: 'field-desc' });
-  const tlSel = Select({ label: t('每回合限時'), value: String(setupMem.turnLimit), options: TURN_OPTS, onChange: (v) => { setupMem.turnLimit = +v; refreshLives(); } });
+  const tlSel = Select({ label: t('每回合限時'), value: String(setupMem.turnLimit), options: TURN_OPTS, onChange: (v) => { setupMem.turnLimit = +v; refreshLives(); saveSetup(); } });
   function refreshLives() {
     tlDesc.textContent = turnDesc(solo ? 'solo' : 'versus', setupMem.diff, setupMem.turnLimit);
     const d = R.DIFFICULTIES[setupMem.diff];
@@ -133,10 +143,10 @@ function setup({ mode }) {
     livesHint.textContent = t('愛心：依難度自動給予 {def} 顆', { def });
   }
   const aiBox = h('div', { class: 'ai-rows' });
-  const aiCount = Stepper({ label: t('電腦數量'), value: setupMem.ais.length, min: 1, max: 3, onChange: (v) => { while (setupMem.ais.length < v) setupMem.ais.push('normal'); setupMem.ais.length = v; drawAis(); } });
+  const aiCount = Stepper({ label: t('電腦數量'), value: setupMem.ais.length, min: 1, max: 3, onChange: (v) => { while (setupMem.ais.length < v) setupMem.ais.push('normal'); setupMem.ais.length = v; drawAis(); saveSetup(); } });
   function drawAis() {
     aiBox.textContent = '';
-    setupMem.ais.forEach((lv, i) => aiBox.append(Select({ label: t('電腦 {v0}', { v0: i + 1 }), value: lv, options: AI_OPTS, onChange: (v) => { setupMem.ais[i] = v; } })));
+    setupMem.ais.forEach((lv, i) => aiBox.append(Select({ label: t('電腦 {v0}', { v0: i + 1 }), value: lv, options: AI_OPTS, onChange: (v) => { setupMem.ais[i] = v; saveSetup(); } })));
   }
   const rec = h('p', { class: 'field-desc' }, '');
   function showRec() { const b = store.best(setupMem.diff, setupMem.shapes); rec.textContent = b ? t('這個難度與形狀的最高紀錄：{b} 層', { b }) : ''; }
@@ -150,12 +160,23 @@ function setup({ mode }) {
     go('game', { kind: 'local', mode: solo ? 'solo' : 'versus', diff: setupMem.diff, players, shapes: setupMem.shapes, turnLimit: setupMem.turnLimit, setupMode: mode });
   }
   drawAis(); refreshLives(); showRec();
+  // 難度留在最上面；暱稱、樓層形狀、每回合限時收進「進階設定」（預設收合，鍵盤可操作，aria-expanded 同步）
+  const advId = 'adv' + Math.random().toString(36).slice(2, 7);
+  const advBody = h('div', { class: 'adv-body', id: advId, hidden: !setupMem.adv }, Field(t('暱稱'), nameTf), shSel, shDesc, tlSel, tlDesc);
+  const advCaret = h('span', { class: 'adv-caret', 'aria-hidden': 'true' }, '▾');
+  const advBtn = h('button', { type: 'button', class: 'adv-toggle', 'aria-expanded': String(setupMem.adv), 'aria-controls': advId }, h('span', { class: 'adv-text' }, h('b', null, t('進階設定')), h('small', null, t('暱稱、樓層形狀、每回合限時'))), advCaret);
+  advBtn.classList.toggle('open', setupMem.adv);
+  advBtn.addEventListener('click', () => {
+    setupMem.adv = !setupMem.adv; advBody.hidden = !setupMem.adv;
+    advBtn.setAttribute('aria-expanded', String(setupMem.adv)); advBtn.classList.toggle('open', setupMem.adv); saveSetup();
+  });
   const body = [
-    Field(t('暱稱'), nameTf), dSel, desc, livesHint, rec, shSel, shDesc, tlSel, tlDesc,
-    solo ? h('p', { class: 'rule-note' }, t('單人規則：樓層重心不穩、整段倒塌（或完全沒接到）就失去一顆愛心，愛心用完結束，看你最高能蓋到幾層、拿到多少分。連續完美對齊會有連擊加分。')) : h('div', null, aiCount, aiBox, h('p', { class: 'rule-note' }, t('輪流規則：大家輪流操作吊車，在同一棟樓上加蓋一層。讓樓倒塌的人失去一顆愛心，愛心用完就淘汰，最後留下的人獲勝。樓沒有上限，風在約 50～90 層最強。'))),
-    start,
+    dSel, desc, livesHint, rec,
+    solo ? null : h('div', null, aiCount, aiBox),
+    h('div', { class: 'adv' }, advBtn, advBody),
+    solo ? h('p', { class: 'rule-note' }, t('單人規則：樓層重心不穩、整段倒塌（或完全沒接到）就失去一顆愛心，愛心用完結束，看你最高能蓋到幾層、拿到多少分。連續完美對齊會有連擊加分。')) : h('div', null, h('p', { class: 'rule-note' }, t('輪流規則：大家輪流操作吊車，在同一棟樓上加蓋一層。讓樓倒塌的人失去一顆愛心，愛心用完就淘汰，最後留下的人獲勝。樓沒有上限，風在約 50～90 層最強。'))),
   ];
-  const page = Page({ title: solo ? t('單人挑戰') : t('對電腦輪流'), back: { fn: () => go('home') }, children: body, narrow: true });
+  const page = Page({ title: solo ? t('單人挑戰') : t('對電腦輪流'), back: { fn: () => go('home') }, children: body, narrow: true, foot: start });
   page.querySelector('.autofocus').dataset.autofocus = '1';
   return { el: page };
 }

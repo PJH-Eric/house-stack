@@ -1,6 +1,6 @@
 /* 設定與本機紀錄（localStorage，全程 try/catch：私密視窗或被封鎖時仍可遊玩）。 */
 const KEY = 'house-stack:v1';
-export const DEFAULTS = { music: true, musicVol: 50, sfx: true, sfxVol: 80, vibrate: true, reduceMotion: false, guide: true, nick: '', best: {}, played: 0, stats: {}, ach: {} };
+export const DEFAULTS = { music: true, musicVol: 50, sfx: true, sfxVol: 80, vibrate: true, reduceMotion: false, guide: true, demoSeen: false, setup: null, nick: '', best: {}, played: 0, stats: {}, ach: {} };
 let data = { ...DEFAULTS };
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') data = { ...DEFAULTS, ...s, best: { ...(s.best || {}) }, stats: { ...(s.stats || {}) }, ach: { ...(s.ach || {}) } }; } catch (e) { /* ignore */ }
 const subs = new Set();

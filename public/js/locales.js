@@ -1,5 +1,11 @@
 /* English。key = 繁體中文原文；{name} 為變數。含「|標記」的 key 用於同一原文需要不同譯文的位置。  * 伺服器訊息（lib/rooms.js、server.js）也在這裡翻譯，由 net.js 的 loc() 轉換。 */
 export const EN = {
+  "進階設定": "Advanced settings",
+  "暱稱、樓層形狀、每回合限時": "Nickname, floor shape, turn timer",
+  "落點示範動畫": "Landing demo animation",
+  "看一次落點示範": "Watch a landing demo",
+  "吊車會左右擺盪，白色框是預測落點。對齊的瞬間點一下螢幕、按「放下」或空白鍵，框變綠就是完美。": "The crane swings side to side and the white frame shows where the floor will land. Tap the screen, press Drop or Space at the moment they line up. A green frame means a perfect drop.",
+  "開始蓋樓": "Start building",
   "返回": "Back",
   "・固定形狀": " · fixed shape",
   "・每層不同": " · varied floors",

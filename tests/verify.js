@@ -390,5 +390,16 @@ async function test(name, fn) {
     assert.strictEqual(after.ok, false);
   });
 
+  await test('開局設定頁：難度外的設定收進進階設定、開始鍵固定底列、首局有落點示範', () => {
+    const fs2 = require('fs'), p2 = require('path');
+    const app = fs2.readFileSync(p2.join(__dirname, '..', 'public/js/app.js'), 'utf8');
+    const game = fs2.readFileSync(p2.join(__dirname, '..', 'public/js/game.js'), 'utf8');
+    const css = fs2.readFileSync(p2.join(__dirname, '..', 'public/css/style.css'), 'utf8');
+    assert.ok(/class: 'adv-toggle'[^)]*'aria-expanded'/.test(app) || (app.includes('adv-toggle') && app.includes("'aria-expanded'")), '進階設定需有 aria-expanded');
+    assert.ok(app.includes('foot: start'), '開始鍵需放在固定底列');
+    assert.ok(css.includes('.page-dock'));
+    assert.ok(game.includes('showDemo') && game.includes('demoSeen'), '首局需有落點示範且只出現一次');
+  });
+
   console.log(`\n通過 ${passed} 項` + (process.exitCode ? '，有失敗' : ''));
 })();

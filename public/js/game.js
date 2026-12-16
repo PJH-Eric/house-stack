@@ -377,6 +377,22 @@ export function GameScreen(cfg) {
     });
   }
 
+  /* ---------- 開場落點示範（第一次對局才出現；用 Modal，開著時點擊與空白鍵都不會放下樓層，遊戲同時暫停） ---------- */
+  function showDemo() {
+    if (hasModal() || S.over) return;
+    store.set({ demoSeen: true });
+    S.paused = true;
+    const demo = h('div', { class: 'demo', role: 'img', 'aria-label': t('落點示範動畫') },
+      h('div', { class: 'demo-sky' }),
+      h('div', { class: 'demo-base' }), h('div', { class: 'demo-frame' }), h('div', { class: 'demo-floor' }));
+    const m = Modal({
+      title: t('看一次落點示範'), cls: 'modal-sm',
+      body: [demo, h('p', { class: 'demo-text' }, t('吊車會左右擺盪，白色框是預測落點。對齊的瞬間點一下螢幕、按「放下」或空白鍵，框變綠就是完美。'))],
+      actions: [Btn({ label: t('開始蓋樓'), kind: 'primary', block: true, onClick: () => m.close() })],
+      onClose: () => { S.paused = false; S.turnStartPerf = performance.now(); },
+    });
+  }
+
   /* ---------- 橫幅 ---------- */
   function updateBanner() {
     let text, color = '#35507a';
@@ -448,7 +464,7 @@ export function GameScreen(cfg) {
     mount() {
       ro.observe(canvas); board.resize(); renderSummary(); updateBanner(); syncControls();
       raf = requestAnimationFrame(tick);
-      if (!online) setTimeout(() => { if (!destroyed) beginTurn({ playerId: g.currentPlayer().id, swing: g.swingSpec, t0: Date.now(), offset: 0, sec: g.turnSec || 0 }); }, 500);
+      if (!online) setTimeout(() => { if (!destroyed) { beginTurn({ playerId: g.currentPlayer().id, swing: g.swingSpec, t0: Date.now(), offset: 0, sec: g.turnSec || 0 }); if (!store.get().demoSeen) showDemo(); } }, 500);
       else {
         const v = cfg.view;
         if (v.status === 'ended') { S.over = true; S.winnerId = v.game && v.game.winnerId; setTimeout(showResult, 300); }
